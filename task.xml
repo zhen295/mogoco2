@@ -1,0 +1,80 @@
+<!-- 
+  简单汽车导航任务配置文件
+  主要功能：定义汽车导航任务的仿真环境、传感器、自定义参数等
+-->
+
+<mujoco model="Simple Car Navigation">
+  <!-- 包含公共配置文件，定义通用设置 -->
+  <include file="../common.xml"/>
+  
+  <!-- 包含汽车模型文件，定义汽车物理结构 -->
+  <include file="car_model.xml" />
+
+  <!-- 仿真内存和碰撞检测设置 -->
+  <size memory="1M" nconmax="500"/>
+
+  <!-- 自定义参数部分：用于控制代理行为和学习算法 -->
+  <custom>
+    <!-- 代理（Agent）相关参数 -->
+    <numeric name="agent_planner" data="1" />       <!-- 规划器类型标识 -->
+    <numeric name="agent_horizon" data="2.0" />     <!-- 规划时间范围（秒） -->
+    <numeric name="agent_timestep" data="0.02" />   <!-- 规划时间步长（秒） -->
+    <numeric name="sampling_sample_width" data="0.02" />  <!-- 采样宽度 -->
+    <numeric name="sampling_control_width" data="0.03" /> <!-- 控制输入采样宽度 -->
+    <numeric name="sampling_spline_points" data="10" />   <!-- 样条曲线采样点数 -->
+    <numeric name="sampling_exploration" data="0.5" />    <!-- 探索系数 -->
+    <numeric name="gradient_spline_points" data="10" />   <!-- 梯度计算样条点数 -->
+    
+    <!-- 残差函数权重参数 -->
+    <numeric name="residual_Goal_Position_x" data="1.0 0.0 0.0 3.0" />  <!-- X方向位置误差权重 -->
+    <numeric name="residual_Goal_Position_y" data="1.0 0.0 0.0 3.0" />  <!-- Y方向位置误差权重 -->
+
+    <!-- 状态估计器设置 -->
+    <numeric name="estimator" data="0" />  <!-- 估计器类型标识 -->
+  </custom>
+
+  <!-- 传感器配置部分 -->
+  <sensor>
+    <!-- 
+      代价函数相关传感器（必须按顺序定义）
+      这些传感器用于计算任务残差和代价
+    -->
+    <user name="Goal_Position_x" dim="1" user="0 10.0 0 100.0"/>  <!-- X方向目标位置误差 -->
+    <user name="Goal_Position_y" dim="1" user="0 10.0 0 100.0"/>  <!-- Y方向目标位置误差 -->
+    <user name="Control_Forward" dim="1" user="0 0.1 0.0 1.0"/>   <!-- 前进控制输入代价 -->
+    <user name="Control_Turn" dim="1" user="0 0.1 0.0 1.0"/>      <!-- 转向控制输入代价 -->
+
+    <!-- 速度传感器：测量车辆线速度和角速度 -->
+    <framelinvel name="car_velocity" objtype="body" objname="car"/>          <!-- 车辆线速度 -->
+    <frameangvel name="car_angular_velocity" objtype="body" objname="car"/>  <!-- 车辆角速度 -->
+    
+    <!-- 执行器力传感器：测量左右车轮的驱动力 -->
+    <jointactuatorfrc name="right" joint="right"/>  <!-- 右车轮驱动力 -->
+    <jointactuatorfrc name="left" joint="left"/>    <!-- 左车轮驱动力 -->
+    
+    <!-- 轨迹跟踪传感器：记录车辆位置，用于可视化轨迹 -->
+    <framepos name="trace0" objtype="body" objname="car"/>  <!-- 车辆位置跟踪 -->
+  </sensor>
+
+  <!-- 世界主体定义：包含所有非车辆实体 -->
+  <worldbody>
+    <!-- 
+      目标点（运动捕捉体）：车辆需要到达的位置
+      使用mocap="true"表示这是一个运动捕捉体，可以在仿真过程中移动
+    -->
+    <body name="goal" mocap="true" pos="1 1 0.01">
+      <geom name="goal" type="sphere" size="0.08" rgba="0 1 0 .5" 
+            contype="0" conaffinity="0"/>  <!-- 绿色半透明球体，无碰撞 -->
+    </body>
+  </worldbody>
+
+  <!-- 关键帧定义：预设的初始状态 -->
+  <keyframe>
+    <!-- 
+      初始位置关键帧：
+      qpos格式：[x, y, z, quaternion_w, quaternion_x, quaternion_y, quaternion_z, left_joint, right_joint]
+      含义：车辆位置(0, 0, 0)，四元数(1, 0, 0, 0)表示无旋转，关节位置为0
+    -->
+    <key name="home" qpos="0 0 0 1 0 0 0 0 0" />
+  </keyframe>
+</mujoco>
